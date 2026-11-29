@@ -2,15 +2,14 @@ name: Weekly scrobble
 
 on:
   schedule:
-    # Monday 08:00, so the rolling 7 days cover Monday to Sunday.
-    # Weeks ending Saturday: use '0 8 * * 0'. Add `timezone: Europe/Berlin` (any IANA name) for local time.
-    - cron: '0 8 * * 1'
+  - cron: '59 23 * * 0'
+    timezone: Europe/Vienna
   workflow_dispatch:
     inputs:
-      # dry-run:
-      #   description: Print the post instead of publishing it
-      #   type: boolean
-      #   default: true
+      dry-run:
+        description: Print the post instead of publishing it
+        type: boolean
+        default: true
 
 jobs:
   post:
