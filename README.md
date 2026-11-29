@@ -9,8 +9,8 @@ Posts your top 5 Last.fm artists of the last 7 days to Mastodon and Bluesky:
 ```yaml
 on:
   schedule:
-    - cron: '0 8 * * 1'        # Monday 08:00: the week from Monday to Sunday
-      timezone: Europe/Berlin  # optional, any IANA name; UTC otherwise
+    - cron: "0 8 * * 1" # Monday 08:00: the week from Monday to Sunday
+      timezone: Europe/Berlin # optional, any IANA name; UTC otherwise
 
 jobs:
   post:
@@ -30,15 +30,15 @@ The week is the 7 days before the run, so the day you schedule decides where it 
 
 Set only the inputs for the platforms you use; a platform without credentials is skipped. If one platform fails, the other still posts and the run fails.
 
-| Input | Where to get it |
-|---|---|
-| `lastfm-api-key` | [last.fm/api/account/create](https://www.last.fm/api/account/create) |
-| `lastfm-user` | Your Last.fm username |
-| `mastodon-instance` | e.g. `https://mastodon.social` |
-| `mastodon-token` | Your instance → Preferences → Development → New application, scope `write:statuses`. Name it `social-scrobble`: posts show "via social-scrobble". |
-| `bluesky-handle` | e.g. `you.bsky.social` |
-| `bluesky-app-password` | bsky.app → Settings → Privacy and security → App passwords |
-| `dry-run` | `true` prints the post without publishing it |
+| Input                  | Where to get it                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lastfm-api-key`       | [last.fm/api/account/create](https://www.last.fm/api/account/create)                                                                              |
+| `lastfm-user`          | Your Last.fm username                                                                                                                             |
+| `mastodon-instance`    | e.g. `https://mastodon.social`                                                                                                                    |
+| `mastodon-token`       | Your instance → Preferences → Development → New application, scope `write:statuses`. Name it `social-scrobble`: posts show "via social-scrobble". |
+| `bluesky-handle`       | e.g. `you.bsky.social`                                                                                                                            |
+| `bluesky-app-password` | bsky.app → Settings → Privacy and security → App passwords                                                                                        |
+| `dry-run`              | `true` prints the post without publishing it                                                                                                      |
 
 GitHub disables scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab when that happens.
 
