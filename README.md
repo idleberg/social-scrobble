@@ -1,0 +1,51 @@
+# social-scrobble
+
+Posts your top 5 Last.fm artists of the last 7 days to Mastodon and Bluesky:
+
+> ♫ My Top 5 #lastfm artists: David Bowie (51), eRikm (16), The Future Sound of London (13), Vincent Gallo (11), S.O.D. (10)
+
+## Usage
+
+```yaml
+on:
+  schedule:
+    - cron: '0 8 * * 1'        # Monday 08:00: the week from Monday to Sunday
+      timezone: Europe/Berlin  # optional, any IANA name; UTC otherwise
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: <owner>/social-scrobble@v1
+        with:
+          lastfm-api-key: ${{ secrets.LASTFM_API_KEY }}
+          lastfm-user: ${{ vars.LASTFM_USER }}
+          mastodon-instance: ${{ vars.MASTODON_INSTANCE }}
+          mastodon-token: ${{ secrets.MASTODON_TOKEN }}
+          bluesky-handle: ${{ vars.BLUESKY_HANDLE }}
+          bluesky-app-password: ${{ secrets.BLUESKY_APP_PASSWORD }}
+```
+
+The week is the 7 days before the run, so the day you schedule decides where it ends. For weeks ending on Saturday, run on Sunday (`'0 8 * * 0'`).
+
+Set only the inputs for the platforms you use; a platform without credentials is skipped. If one platform fails, the other still posts and the run fails.
+
+| Input | Where to get it |
+|---|---|
+| `lastfm-api-key` | [last.fm/api/account/create](https://www.last.fm/api/account/create) |
+| `lastfm-user` | Your Last.fm username |
+| `mastodon-instance` | e.g. `https://mastodon.social` |
+| `mastodon-token` | Your instance → Preferences → Development → New application, scope `write:statuses`. Name it `social-scrobble`: posts show "via social-scrobble". |
+| `bluesky-handle` | e.g. `you.bsky.social` |
+| `bluesky-app-password` | bsky.app → Settings → Privacy and security → App passwords |
+| `dry-run` | `true` prints the post without publishing it |
+
+GitHub disables scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab when that happens.
+
+## Development
+
+```sh
+pnpm install
+pnpm test
+pnpm typecheck
+```

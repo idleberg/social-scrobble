@@ -1,0 +1,28 @@
+name: Weekly scrobble
+
+on:
+  schedule:
+    # Monday 08:00, so the rolling 7 days cover Monday to Sunday.
+    # Weeks ending Saturday: use '0 8 * * 0'. Add `timezone: Europe/Berlin` (any IANA name) for local time.
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print the post instead of publishing it
+        type: boolean
+        default: true
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          lastfm-api-key: ${{ secrets.LASTFM_API_KEY }}
+          lastfm-user: ${{ vars.LASTFM_USER }}
+          mastodon-instance: ${{ vars.MASTODON_INSTANCE }}
+          mastodon-token: ${{ secrets.MASTODON_TOKEN }}
+          bluesky-handle: ${{ vars.BLUESKY_HANDLE }}
+          bluesky-app-password: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          dry-run: ${{ inputs.dry-run || false }}

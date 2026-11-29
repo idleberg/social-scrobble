@@ -1,0 +1,26 @@
+name: Social Scrobble
+description: Post your top Last.fm artists of the last 7 days to Mastodon and Bluesky
+branding:
+  icon: music
+  color: red
+inputs:
+  lastfm-api-key:
+    description: Last.fm API key (read-only, from last.fm/api/account/create)
+    required: true
+  lastfm-user:
+    description: Last.fm username
+    required: true
+  mastodon-instance:
+    description: Mastodon instance URL, e.g. https://mastodon.social
+  mastodon-token:
+    description: Mastodon access token with the write:statuses scope
+  bluesky-handle:
+    description: Bluesky handle, e.g. you.bsky.social
+  bluesky-app-password:
+    description: Bluesky app password (never your main password)
+  dry-run:
+    description: Print the post instead of publishing it
+    default: 'false'
+runs:
+  using: node24
+  main: index.ts
