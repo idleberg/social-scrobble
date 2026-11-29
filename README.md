@@ -16,7 +16,7 @@ jobs:
   post:
     runs-on: ubuntu-latest
     steps:
-      - uses: <owner>/social-scrobble@v1
+      - uses: idleberg/social-scrobble@v1
         with:
           lastfm-api-key: ${{ secrets.LASTFM_API_KEY }}
           lastfm-user: ${{ vars.LASTFM_USER }}
