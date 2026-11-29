@@ -21,6 +21,9 @@ inputs:
   dry-run:
     description: Print the post instead of publishing it
     default: 'false'
+outputs:
+  text:
+    description: The post text (also set on dry runs; empty for a week without scrobbles)
 runs:
   using: node24
   main: index.ts

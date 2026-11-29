@@ -61,9 +61,9 @@ const routes = () => ({
 test('run posts the weekly top artists to Mastodon and Bluesky', async () => {
 	const { fetch, calls } = fakeFetch(routes());
 
-	assert.equal(await run(inputs, fetch), true);
-
 	const text = '♫ My Top 2 #lastfm artists: Oneohtrix Point Never (51), Clark (42)';
+	assert.deepEqual(await run(inputs, fetch), { ok: true, text });
+
 	const lastfm = new URL(calls[0].url);
 	assert.equal(lastfm.searchParams.get('method'), 'user.gettopartists');
 	assert.equal(lastfm.searchParams.get('period'), '7day');
@@ -89,7 +89,7 @@ test('run posts the weekly top artists to Mastodon and Bluesky', async () => {
 test('run still posts to Bluesky when Mastodon fails, and reports the failure', async () => {
 	const { fetch, calls } = fakeFetch({ ...routes(), [MASTODON]: 500 });
 
-	assert.equal(await run(inputs, fetch), false);
+	assert.equal((await run(inputs, fetch)).ok, false);
 	assert.ok(calls.some((c) => c.url === BSKY_RECORD));
 });
 
@@ -97,7 +97,7 @@ test('run skips a platform whose credentials are not set', async () => {
 	const { fetch, calls } = fakeFetch(routes());
 	const { mastodonToken, ...blueskyOnly } = inputs;
 
-	assert.equal(await run(blueskyOnly, fetch), true);
+	assert.equal((await run(blueskyOnly, fetch)).ok, true);
 	assert.ok(!calls.some((c) => c.url === MASTODON));
 	assert.ok(calls.some((c) => c.url === BSKY_RECORD));
 });
@@ -105,19 +105,19 @@ test('run skips a platform whose credentials are not set', async () => {
 test('run with dryRun fetches Last.fm but posts nowhere', async () => {
 	const { fetch, calls } = fakeFetch(routes());
 
-	assert.equal(await run({ ...inputs, dryRun: true }, fetch), true);
+	assert.equal((await run({ ...inputs, dryRun: true }, fetch)).ok, true);
 	assert.deepEqual(calls.map((c) => new URL(c.url).origin), ['https://ws.audioscrobbler.com']);
 });
 
 test('run posts nothing for a week without scrobbles', async () => {
 	const { fetch, calls } = fakeFetch({ ...routes(), [LASTFM]: { topartists: { artist: [] } } });
 
-	assert.equal(await run(inputs, fetch), true);
+	assert.equal((await run(inputs, fetch)).ok, true);
 	assert.equal(calls.length, 1);
 });
 
 test('run fails when no platform is configured', async () => {
 	const { fetch } = fakeFetch(routes());
 
-	assert.equal(await run({ lastfmApiKey: 'key', lastfmUser: 'jan' }, fetch), false);
+	assert.equal((await run({ lastfmApiKey: 'key', lastfmUser: 'jan' }, fetch)).ok, false);
 });

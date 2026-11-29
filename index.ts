@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+
 export type Artist = { name: string; playcount: string };
 
 const TAG = '#lastfm';
@@ -43,8 +46,8 @@ function post(body: unknown, token?: string): RequestInit {
 	};
 }
 
-/** Posts the weekly top artists; resolves to false if any configured platform failed. */
-export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<boolean> {
+/** Posts the weekly top artists; `ok` is false if any configured platform failed, `text` is the post. */
+export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<{ ok: boolean; text?: string }> {
 	const query = new URLSearchParams({
 		method: 'user.gettopartists',
 		user: inputs.lastfmUser,
@@ -57,11 +60,11 @@ export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<boo
 	const artists: Artist[] = data.topartists.artist;
 	if (!artists.length) {
 		console.log('No scrobbles in the last 7 days, nothing to post.');
-		return true;
+		return { ok: true };
 	}
 	const { text, facets } = buildPost(artists);
 	console.log(text);
-	if (inputs.dryRun) return true;
+	if (inputs.dryRun) return { ok: true, text };
 
 	const mastodon = async () => {
 		const instance = inputs.mastodonInstance!.replace(/\/+$/, '');
@@ -87,11 +90,11 @@ export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<boo
 	].filter((p) => p instanceof Promise);
 	if (!platforms.length) {
 		console.log('::error::No platform configured: set the Mastodon and/or Bluesky inputs.');
-		return false;
+		return { ok: false, text };
 	}
 	const results = await Promise.allSettled(platforms);
 	for (const r of results) if (r.status === 'rejected') console.log(`::error::${r.reason.message}`);
-	return results.every((r) => r.status === 'fulfilled');
+	return { ok: results.every((r) => r.status === 'fulfilled'), text };
 }
 
 if (import.meta.main) {
@@ -102,7 +105,7 @@ if (import.meta.main) {
 		if (!value) throw new Error(`Input required and not supplied: ${name}`);
 		return value;
 	};
-	const ok = await Promise.resolve()
+	const { ok, text } = await Promise.resolve()
 		.then(() =>
 			run({
 				lastfmApiKey: required('lastfm-api-key'),
@@ -116,7 +119,12 @@ if (import.meta.main) {
 		)
 		.catch((error: Error) => {
 			console.log(`::error::${error.message}`);
-			return false;
+			return { ok: false, text: undefined };
 		});
+	if (text && process.env.GITHUB_OUTPUT) {
+		// Heredoc form with a random delimiter, so the text can never end the value early.
+		const eof = `EOF_${randomUUID()}`;
+		appendFileSync(process.env.GITHUB_OUTPUT, `text<<${eof}\n${text}\n${eof}\n`);
+	}
 	process.exitCode = ok ? 0 : 1;
 }
