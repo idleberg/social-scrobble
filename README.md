@@ -2,7 +2,7 @@
 
 Posts your top 5 Last.fm artists of the last 7 days to Mastodon and Bluesky:
 
-> ♫ My Top 5 #lastfm artists: David Bowie (51), eRikm (16), The Future Sound of London (13), Vincent Gallo (11), S.O.D. (10)
+> ♫ My Top 5 #lastfm artists: Oneohtrix Point Never (51), Clark (42), Caterina Barbieri (33), Broadcast (27), James Holden (22)
 
 ## Usage
 
