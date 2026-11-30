@@ -46,8 +46,10 @@ function post(body: unknown, token?: string): RequestInit {
 	};
 }
 
-/** Posts the weekly top artists; `ok` is false if any configured platform failed, `text` is the post. */
-export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<{ ok: boolean; text?: string }> {
+export type Result = { ok: boolean; text?: string; mastodonLink?: string; blueskyLink?: string };
+
+/** Posts the weekly top artists; `ok` is false if any configured platform failed, `text` is the post, the URLs link to it. */
+export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<Result> {
 	const query = new URLSearchParams({
 		method: 'user.gettopartists',
 		user: inputs.lastfmUser,
@@ -68,7 +70,8 @@ export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<{ o
 
 	const mastodon = async () => {
 		const instance = inputs.mastodonInstance!.replace(/\/+$/, '');
-		await call(fetch, `${instance}/api/v1/statuses`, post({ status: text }, inputs.mastodonToken));
+		const status = await call(fetch, `${instance}/api/v1/statuses`, post({ status: text }, inputs.mastodonToken));
+		return status.url as string;
 	};
 	const bluesky = async () => {
 		const session = await call(
@@ -77,24 +80,29 @@ export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<{ o
 			post({ identifier: inputs.blueskyHandle, password: inputs.blueskyAppPassword }),
 		);
 		const record = { $type: 'app.bsky.feed.post', text, facets, createdAt: new Date().toISOString() };
-		await call(
+		const { uri } = await call(
 			fetch,
 			`${BSKY}/com.atproto.repo.createRecord`,
 			post({ repo: session.did, collection: 'app.bsky.feed.post', record }, session.accessJwt),
 		);
+		// at://<did>/app.bsky.feed.post/<rkey>
+		const [, , did, , rkey] = (uri as string).split('/');
+		return `https://bsky.app/profile/${did}/post/${rkey}`;
 	};
 
+	// Kept in this order (skipped platforms included) so the results line up with the URLs below.
 	const platforms = [
 		inputs.mastodonInstance && inputs.mastodonToken && mastodon(),
 		inputs.blueskyHandle && inputs.blueskyAppPassword && bluesky(),
-	].filter((p) => p instanceof Promise);
-	if (!platforms.length) {
+	];
+	if (!platforms.some((p) => p instanceof Promise)) {
 		console.log('::error::No platform configured: set the Mastodon and/or Bluesky inputs.');
 		return { ok: false, text };
 	}
 	const results = await Promise.allSettled(platforms);
 	for (const r of results) if (r.status === 'rejected') console.log(`::error::${r.reason.message}`);
-	return { ok: results.every((r) => r.status === 'fulfilled'), text };
+	const [mastodonLink, blueskyLink] = results.map((r) => (r.status === 'fulfilled' && r.value) || undefined);
+	return { ok: results.every((r) => r.status === 'fulfilled'), text, mastodonLink, blueskyLink };
 }
 
 if (import.meta.main) {
@@ -105,7 +113,7 @@ if (import.meta.main) {
 		if (!value) throw new Error(`Input required and not supplied: ${name}`);
 		return value;
 	};
-	const { ok, text } = await Promise.resolve()
+	const { ok, text, mastodonLink, blueskyLink } = await Promise.resolve()
 		.then(() =>
 			run({
 				lastfmApiKey: required('lastfm-api-key'),
@@ -117,14 +125,16 @@ if (import.meta.main) {
 				dryRun: input('dry-run') === 'true',
 			}),
 		)
-		.catch((error: Error) => {
+		.catch((error: Error): Result => {
 			console.log(`::error::${error.message}`);
-			return { ok: false, text: undefined };
+			return { ok: false };
 		});
-	if (text && process.env.GITHUB_OUTPUT) {
-		// Heredoc form with a random delimiter, so the text can never end the value early.
+	const outputs = { message: text, mastodon_link: mastodonLink, bluesky_link: blueskyLink };
+	for (const [name, value] of Object.entries(outputs)) {
+		if (!value || !process.env.GITHUB_OUTPUT) continue;
+		// Heredoc form with a random delimiter, so the value can never end early.
 		const eof = `EOF_${randomUUID()}`;
-		appendFileSync(process.env.GITHUB_OUTPUT, `text<<${eof}\n${text}\n${eof}\n`);
+		appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${eof}\n${value}\n${eof}\n`);
 	}
 	process.exitCode = ok ? 0 : 1;
 }

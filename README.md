@@ -40,16 +40,16 @@ Set only the inputs for the platforms you use; a platform without credentials is
 | `bluesky-app-password` | bsky.app → Settings → Privacy and security → App passwords                                                                                        |
 | `dry-run`              | `true` prints the post without publishing it                                                                                                      |
 
-The post text is available as the `text` output, also on dry runs (empty for a week without scrobbles):
+The post text is available as the `message` output, also on dry runs (empty for a week without scrobbles). `mastodon_link` and `bluesky_link` link to the published posts (empty for a platform that was skipped or failed):
 
 ```yaml
       - id: scrobble
         uses: idleberg/social-scrobble@v1
         with:
           # …
-      - run: echo "$TEXT" >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
         env:
-          TEXT: ${{ steps.scrobble.outputs.text }}
+          MESSAGE: ${{ steps.scrobble.outputs.message }}
 ```
 
 GitHub disables scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab when that happens.

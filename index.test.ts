@@ -53,16 +53,21 @@ test('buildPost formats the top artists and tags #lastfm by UTF-8 byte offset', 
 
 const routes = () => ({
 	[LASTFM]: { topartists: { artist: [{ name: 'Oneohtrix Point Never', playcount: '51' }, { name: 'Clark', playcount: '42' }] } },
-	[MASTODON]: { id: '1' },
+	[MASTODON]: { id: '1', url: 'https://mastodon.example/@jan/1' },
 	[BSKY_SESSION]: { accessJwt: 'jwt', did: 'did:plc:jan' },
-	[BSKY_RECORD]: { uri: 'at://x' },
+	[BSKY_RECORD]: { uri: 'at://did:plc:jan/app.bsky.feed.post/3abc' },
 });
 
 test('run posts the weekly top artists to Mastodon and Bluesky', async () => {
 	const { fetch, calls } = fakeFetch(routes());
 
 	const text = '♫ My Top 2 #lastfm artists: Oneohtrix Point Never (51), Clark (42)';
-	assert.deepEqual(await run(inputs, fetch), { ok: true, text });
+	assert.deepEqual(await run(inputs, fetch), {
+		ok: true,
+		text,
+		mastodonLink: 'https://mastodon.example/@jan/1',
+		blueskyLink: 'https://bsky.app/profile/did:plc:jan/post/3abc',
+	});
 
 	const lastfm = new URL(calls[0].url);
 	assert.equal(lastfm.searchParams.get('method'), 'user.gettopartists');
@@ -89,7 +94,10 @@ test('run posts the weekly top artists to Mastodon and Bluesky', async () => {
 test('run still posts to Bluesky when Mastodon fails, and reports the failure', async () => {
 	const { fetch, calls } = fakeFetch({ ...routes(), [MASTODON]: 500 });
 
-	assert.equal((await run(inputs, fetch)).ok, false);
+	const result = await run(inputs, fetch);
+	assert.equal(result.ok, false);
+	assert.equal(result.mastodonLink, undefined);
+	assert.equal(result.blueskyLink, 'https://bsky.app/profile/did:plc:jan/post/3abc');
 	assert.ok(calls.some((c) => c.url === BSKY_RECORD));
 });
 
