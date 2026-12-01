@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: idleberg/social-scrobble@v1
         with:
-          lastfm-api-key: ${{ secrets.LASTFM_API_KEY }}
           lastfm-user: ${{ vars.LASTFM_USER }}
+          lastfm-api-key: ${{ secrets.LASTFM_API_KEY }}
           mastodon-instance: ${{ vars.MASTODON_INSTANCE }}
           mastodon-token: ${{ secrets.MASTODON_TOKEN }}
           bluesky-handle: ${{ vars.BLUESKY_HANDLE }}
@@ -32,8 +32,8 @@ Set only the inputs for the platforms you use; a platform without credentials is
 
 | Input                  | Where to get it                                                                                                                                   |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lastfm-api-key`       | [last.fm/api/account/create](https://www.last.fm/api/account/create)                                                                              |
 | `lastfm-user`          | Your Last.fm username                                                                                                                             |
+| `lastfm-api-key`       | [last.fm/api/account/create](https://www.last.fm/api/account/create)                                                                              |
 | `mastodon-instance`    | e.g. `https://mastodon.social`                                                                                                                    |
 | `mastodon-token`       | Your instance → Preferences → Development → New application, scope `write:statuses`. Name it `social-scrobble`: posts show "via social-scrobble". |
 | `bluesky-handle`       | e.g. `you.bsky.social`                                                                                                                            |
