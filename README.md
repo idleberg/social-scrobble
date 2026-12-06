@@ -1,5 +1,8 @@
 # social-scrobble
 
+> [!IMPORTANT]
+> You need [Last.fm Pro](https://www.last.fm/pro). Since 1 December 2026, the API key only works if your Last.fm account has an active Pro subscription. Without it, the weekly run fails with “Pro Required”. See the [announcement](https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030).
+
 Posts your top 5 Last.fm artists of the last 7 days to Mastodon and Bluesky:
 
 > ♫ My Top 5 #lastfm artists: Oneohtrix Point Never (51), Clark (42), Caterina Barbieri (33), Broadcast (27), James Holden (22)
