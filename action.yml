@@ -5,7 +5,7 @@ branding:
   color: red
 inputs:
   lastfm-api-key:
-    description: Last.fm API key (read-only, from last.fm/api/account/create)
+    description: Last.fm API key from last.fm/api/account/create (the account needs Last.fm Pro)
     required: true
   lastfm-user:
     description: Last.fm username

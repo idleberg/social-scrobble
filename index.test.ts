@@ -4,12 +4,13 @@ import { buildPost, run, type Inputs } from './index.ts';
 
 type Call = { url: string; init?: RequestInit };
 
-// Answers each request with the first route whose URL prefix matches; a route can be a status code to fail it.
+// Answers each request with the first route whose URL prefix matches; a route can be a status code to fail it, or a Response.
 function fakeFetch(routes: Record<string, unknown>) {
 	const calls: Call[] = [];
 	const fetch = async (url: string | URL | Request, init?: RequestInit) => {
 		calls.push({ url: String(url), init });
 		const [, body] = Object.entries(routes).find(([prefix]) => String(url).startsWith(prefix)) ?? [, 404];
+		if (body instanceof Response) return body;
 		return typeof body === 'number'
 			? new Response('nope', { status: body })
 			: Response.json(body);
@@ -121,6 +122,14 @@ test('run posts nothing for a week without scrobbles', async () => {
 	const { fetch, calls } = fakeFetch({ ...routes(), [LASTFM]: { topartists: { artist: [] } } });
 
 	assert.equal((await run(inputs, fetch)).ok, true);
+	assert.equal(calls.length, 1);
+});
+
+test('run explains Last.fm error 33 and posts nowhere', async () => {
+	const pro = { error: 33, message: 'Pro Required - The owner of this API key must have an active Pro subscription' };
+	const { fetch, calls } = fakeFetch({ ...routes(), [LASTFM]: Response.json(pro, { status: 403 }) });
+
+	await assert.rejects(run(inputs, fetch), /needs an active Last\.fm Pro subscription/);
 	assert.equal(calls.length, 1);
 });
 

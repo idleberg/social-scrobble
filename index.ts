@@ -31,6 +31,8 @@ export type Inputs = {
 };
 
 const BSKY = 'https://bsky.social/xrpc';
+const LASTFM = 'https://ws.audioscrobbler.com/2.0/';
+const PRO_REQUIRED = 33;
 
 async function call(fetch: typeof globalThis.fetch, url: string, init?: RequestInit) {
 	const res = await fetch(url, init);
@@ -58,7 +60,14 @@ export async function run(inputs: Inputs, fetch = globalThis.fetch): Promise<Res
 		api_key: inputs.lastfmApiKey,
 		format: 'json',
 	});
-	const data = await call(fetch, `https://ws.audioscrobbler.com/2.0/?${query}`);
+	const res = await fetch(`${LASTFM}?${query}`);
+	const data = await res.json().catch(() => ({}));
+	// Permanent until the key owner subscribes, so say what to do instead of dumping the 403
+	if (data.error === PRO_REQUIRED)
+		throw new Error(
+			'Last.fm error 33 (Pro Required): since 1 December 2026, the account that owns the API key needs an active Last.fm Pro subscription. See https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030',
+		);
+	if (!res.ok || data.error) throw new Error(`GET ${LASTFM}: ${res.status} ${data.message ?? res.statusText}`);
 	const artists: Artist[] = data.topartists.artist;
 	if (!artists.length) {
 		console.log('No scrobbles in the last 7 days, nothing to post.');
